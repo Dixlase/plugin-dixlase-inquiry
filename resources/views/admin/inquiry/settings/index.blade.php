@@ -31,28 +31,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @extends('layouts.admin')
 
 @section('content')
-<div class="mx-auto" x-data="{
-    accepting: {{ $settings->accepting_inquiries ? 'true' : 'false' }},
-    isToggling: false,
-    async toggleAccepting() {
-        if (this.isToggling) return;
-        this.isToggling = true;
-        try {
-            const res = await fetch('{{ route('dixlase-inquiry::admin.inquiry.toggle-accepting') }}', {
-                method: 'PATCH',
-                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            if (res.ok) {
-                const data = await res.json();
-                this.accepting = data.accepting;
-            }
-        } catch (e) {
-            console.error(e);
-        } finally {
-            this.isToggling = false;
-        }
-    }
-}">
+<div class="mx-auto"
+    x-data="inquiryAcceptingToggle"
+    data-accepting="{{ $settings->accepting_inquiries ? '1' : '0' }}"
+    data-toggle-url="{{ route('dixlase-inquiry::admin.inquiry.toggle-accepting') }}">
 
     {{-- 受付状態バナー --}}
     <div class="mb-6 rounded-lg border p-4 flex items-center justify-between"
@@ -70,13 +52,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     x-text="accepting ? '{{ __('dixlase-inquiry::admin/inquiry/settings/index.accepting_on_desc') }}' : '{{ __('dixlase-inquiry::admin/inquiry/settings/index.accepting_off_desc') }}'"></p>
             </div>
         </div>
-        <button type="button" @click="toggleAccepting()" :disabled="isToggling"
-            class="relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
-            :class="accepting ? 'bg-green-600' : 'bg-gray-300 dark:bg-gray-600'"
-            role="switch" :aria-checked="accepting.toString()">
-            <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out"
-                :class="accepting ? 'translate-x-5' : 'translate-x-0'"></span>
-        </button>
+        <x-form-toggle
+            name="accepting_inquiries"
+            id="accepting-inquiries-toggle"
+            xModel="acceptingValue"
+            xBind="!isToggling"
+            color="green"
+        />
     </div>
 
     {{-- 警告メッセージ --}}
@@ -262,3 +244,71 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     
 </div>
 @endsection
+
+@push('scripts')
+<script @cspNonce>
+    // The accepting switch. Registered rather than written as an x-data
+    // literal, so the page is ready for Alpine's CSP build. The switch
+    // binds acceptingValue ('1' / '0', as the shared form toggle does); a change
+    // calls the toggle endpoint, and the switch then shows whatever the
+    // server answered, so a failed request does not leave it lying.
+    (function () {
+        function register() {
+            window.Alpine.data('inquiryAcceptingToggle', function () {
+                return {
+                    accepting: false,
+                    toggleUrl: '',
+                    acceptingValue: '0',
+                    isToggling: false,
+
+                    init: function () {
+                        this.accepting = this.$el.dataset.accepting === '1';
+                        this.toggleUrl = this.$el.dataset.toggleUrl;
+                        this.acceptingValue = this.accepting ? '1' : '0';
+                        this.$watch('acceptingValue', this.onSwitched.bind(this));
+                    },
+
+                    onSwitched: function (value) {
+                        if ((value === '1') !== this.accepting) {
+                            this.toggleAccepting();
+                        }
+                    },
+
+                    toggleAccepting: async function () {
+                        if (this.isToggling) {
+                            return;
+                        }
+                        this.isToggling = true;
+                        var token = document.querySelector('meta[name="csrf-token"]');
+                        try {
+                            var res = await fetch(this.toggleUrl, {
+                                method: 'PATCH',
+                                headers: {
+                                    'X-CSRF-TOKEN': token ? token.content : '',
+                                    'Accept': 'application/json',
+                                    'X-Requested-With': 'XMLHttpRequest'
+                                }
+                            });
+                            if (res.ok) {
+                                var data = await res.json();
+                                this.accepting = !!data.accepting;
+                            }
+                        } catch (e) {
+                            console.error(e);
+                        } finally {
+                            this.acceptingValue = this.accepting ? '1' : '0';
+                            this.isToggling = false;
+                        }
+                    }
+                };
+            });
+        }
+
+        if (window.Alpine) {
+            register();
+        } else {
+            document.addEventListener('alpine:init', register);
+        }
+    })();
+</script>
+@endpush

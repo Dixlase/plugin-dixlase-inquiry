@@ -218,6 +218,27 @@ class AdminGetRoutesSmokeTest extends TestCase
         $this->assertScreensOpenFor(MemberRole::EDITOR);
     }
 
+    public function test_the_accepting_switch_is_the_shared_toggle(): void
+    {
+        // #112: the hand-written switch's knob never moved. The page now
+        // uses <x-form-toggle> bound to a registered Alpine component.
+        $this->withoutMiddleware([
+            CheckInstallationReady::class,
+            CheckMaintenanceMode::class,
+            SafeMode::class,
+            BlockPluginRoutes::class,
+        ]);
+        $this->actingAs(Member::factory()->create(['role' => MemberRole::ADMIN]), 'member');
+
+        $response = $this->get(route('dixlase-inquiry::admin.inquiry.settings.index'));
+
+        $response->assertOk();
+        $response->assertSee('x-data="inquiryAcceptingToggle"', false);
+        $response->assertSee('id="accepting-inquiries-toggle"', false);
+        $response->assertSee("Alpine.data('inquiryAcceptingToggle'", false);
+        $response->assertDontSee('translate-x-5', false);
+    }
+
     private function assertScreensOpenFor(MemberRole $role): void
     {
         // Core-side global middleware that can emit redirects without
