@@ -70,11 +70,11 @@ class DixlaseInquirySubmitRequest extends FormRequest
         $isWestern = \Plugins\DixlaseInquiry\App\Support\InquiryFormResolver::isWestern($settings);
 
         $rules = [
-            'last_name' => 'required|string|max:255',
-            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:127',
+            'first_name' => 'required|string|max:127',
             'email' => 'required|email|max:255',
             'email_confirmation' => 'required|email|same:email',
-            'message' => 'required|string',
+            'message' => 'required|string|max:5000',
         ];
 
         // 題名（設定により必須/任意）

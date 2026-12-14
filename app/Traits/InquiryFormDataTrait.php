@@ -181,6 +181,17 @@ trait InquiryFormDataTrait
     }
 
     /**
+     * The User-Agent as the `user_agent` column (string, 255) can hold it.
+     *
+     * The header comes from the visitor and has no length limit, so a long one
+     * used to make the insert fail and the submission answer with a 500.
+     */
+    protected function storableUserAgent(?string $userAgent): ?string
+    {
+        return $userAgent === null ? null : mb_substr($userAgent, 0, 255);
+    }
+
+    /**
      * Persist the inquiry when the opt-in setting is on; otherwise skip.
      *
      * Returns null when the site has `store_inquiries` off, so submissions
@@ -213,7 +224,7 @@ trait InquiryFormDataTrait
             'gender' => $inquiryData['gender_value'] ?? null,
             'message' => $inquiryData['message'],
             'ip_address' => $request->ip(),
-            'user_agent' => $request->userAgent(),
+            'user_agent' => $this->storableUserAgent($request->userAgent()),
             'lang' => $settings->lang ?? 'ja',
             'privacy_agreed_at' => $request->has('privacy_agreed') ? now() : null,
             'submitted_at' => now(),
