@@ -5,6 +5,28 @@ All notable changes to the Dixlase Inquiry plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.6.5] — 2026-12-17
+
+Version 0.6.5 is named by the maintainer; it collects every change since 0.6.4 (#110, #111, #113,
+#114, #116).
+
+### Changed
+
+- The switch that opens and closes the inquiry form uses the admin's shared toggle. When a request
+  fails, the switch goes back to the state the server holds (#113, fixes #112).
+
+### Fixed
+
+- A long name, message or browser identifier no longer fails the submission with a server error when
+  inquiries are stored on MySQL or MariaDB. Each name field takes up to 127 characters and the
+  message up to 5,000, and a longer browser identifier is cut to 255 characters (#116, fixes #115).
+
+### Development
+
+- The tests run on the newest LTS and the supported floor of MySQL and MariaDB (#110).
+- The deploy workflow ships a published release rather than every merge (#111), and brings the
+  recorded versions in line with the manifests after placing the files (#114).
+
 ## [0.6.4] — 2026-11-09
 
 ### Development
