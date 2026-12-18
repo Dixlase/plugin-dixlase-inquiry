@@ -1,6 +1,6 @@
 {
     "name": "plugins/dixlase-inquiry",
-    "version": "0.6.6",
+    "version": "0.6.7-dev",
     "description": "Dixlase Inquiry - Contact form plugin for Dixlase",
     "private": true,
     "type": "module",
