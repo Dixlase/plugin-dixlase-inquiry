@@ -5,6 +5,21 @@ All notable changes to the Dixlase Inquiry plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.6.6] — 2026-12-18
+
+Version 0.6.6 is named by the maintainer; it collects every change since 0.6.5 (#117, #122).
+
+### Changed
+
+- The plugin is licensed under the GNU General Public License version 3, without "or later". The
+  source headers and the license fields in the manifests now say `GPL-3.0-only`; the text of
+  `LICENSE` is unchanged (#122).
+
+### Development
+
+- Vite is updated to 8.3.7 for CVE-2026-140097, which concerns a development server exposed to the
+  network (#117).
+
 ## [0.6.5] — 2026-12-17
 
 Version 0.6.5 is named by the maintainer; it collects every change since 0.6.4 (#110, #111, #113,
