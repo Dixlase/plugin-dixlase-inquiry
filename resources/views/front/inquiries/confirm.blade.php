@@ -208,8 +208,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         @endif
 
                         {{-- ボタン --}}
-                        <div class="flex gap-3 pt-6 justify-center">
-                            <button type="button" @click="history.back()"
+                        <div class="flex gap-3 pt-6 justify-center" x-data="inquiryConfirm">
+                            <button type="button" @click="goBack()"
                                 class="inline-flex items-center px-4 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 font-medium rounded-md transition-colors duration-200">
                                 <i class="fas fa-arrow-left mr-2"></i>
                                 {{ __('dixlase-inquiry::front.buttons.back') }}
@@ -226,3 +226,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    {{-- The Back button used to call history.back() from the directive; the
+         strict (CSP) Alpine build cannot reach browser globals, so the call
+         lives in a registered component. Registered on alpine:init, before
+         Alpine walks the page (#126). --}}
+    <script @cspNonce>
+        document.addEventListener('alpine:init', function () {
+            window.Alpine.data('inquiryConfirm', function () {
+                return {
+                    goBack: function () {
+                        window.history.back();
+                    },
+                };
+            });
+        });
+    </script>
+@endpush
