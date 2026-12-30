@@ -5,6 +5,20 @@ All notable changes to the Dixlase Inquiry plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.6.7] — 2026-12-31
+
+Version 0.6.7 is named by the maintainer; it collects every change since 0.6.6 (#128, #129).
+
+### Changed
+
+- The inquiry list, the trash and the form settings screen work under the strict (CSP) Alpine build:
+  their data is registered by name instead of written inline, so the bulk and delete buttons, the trash
+  buttons and the form settings keep working when core switches to that build (#129).
+
+### Fixed
+
+- The Back button on the confirmation page works under the strict (CSP) Alpine build (#128).
+
 ## [0.6.6] — 2026-12-18
 
 Version 0.6.6 is named by the maintainer; it collects every change since 0.6.5 (#117, #122).
