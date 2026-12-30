@@ -233,7 +233,7 @@ class PreviewSettingsScopeTest extends TestCase
         $this->assertNotFalse($start, 'The preview button builds its payload from a `const settings = {...}` literal.');
         $end = strpos($blade, '};', $start);
         $posted = [];
-        preg_match_all('/^\s{16}([a-z0-9_]+):/m', substr($blade, $start, $end - $start), $m);
+        preg_match_all('/^\s+([a-z0-9_]+):/m', substr($blade, $start, $end - $start), $m);
         $posted = $m[1];
 
         $ruleKeys = array_keys((new DixlaseInquiryFormBasicRequest())->rules());

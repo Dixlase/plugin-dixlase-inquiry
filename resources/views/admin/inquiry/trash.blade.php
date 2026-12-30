@@ -43,7 +43,7 @@ GNU General Public License for more details.
              guard is shared here, and the modal repeats the same condition. --}}
         @if($canEmptyTrash && $inquiries->total() > 0)
             <button type="button"
-                @click="openModal('emptyTrashModal')"
+                @click="$openModal('emptyTrashModal')"
                 class="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 border border-transparent rounded-md transition-colors">
                 <i class="fas fa-trash-alt mr-2"></i>
                 {{ __('dixlase-inquiry::admin/inquiry/trash.empty_trash') }}
@@ -164,7 +164,7 @@ GNU General Public License for more details.
                                             @csrf
                                         </form>
                                         <button type="button"
-                                            @click="openModal('restoreModal-{{ $inquiry->id }}')"
+                                            @click="$openModal('restoreModal-{{ $inquiry->id }}')"
                                             class="p-2 text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 transition-colors"
                                             title="{{ __('dixlase-inquiry::admin/inquiry/trash.restore') }}">
                                             <i class="fas fa-undo"></i>
@@ -177,7 +177,7 @@ GNU General Public License for more details.
                                                 @method('DELETE')
                                             </form>
                                             <button type="button"
-                                                @click="openModal('forceDestroyModal-{{ $inquiry->id }}')"
+                                                @click="$openModal('forceDestroyModal-{{ $inquiry->id }}')"
                                                 class="p-2 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
                                                 title="{{ __('dixlase-inquiry::admin/inquiry/trash.force_destroy') }}">
                                                 <i class="fas fa-trash-alt"></i>
