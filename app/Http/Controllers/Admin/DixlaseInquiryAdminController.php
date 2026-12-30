@@ -495,7 +495,56 @@ class DixlaseInquiryAdminController extends Controller
             'locales' => $locales,
             'formTranslations' => $formTranslations,
             'isSimpleMode' => $isSimpleMode,
+            'formBasicInitial' => $this->formBasicInitial($settings, $isSimpleMode, $formTranslations),
+            'formBasicPreviewUrl' => route('dixlase-inquiry::admin.inquiry.settings.form-basic.preview.store'),
         ]));
+    }
+
+    /**
+     * Initial values of the form settings screen, read by the
+     * inquiryFormBasicSettings Alpine component (#127, #131). Old input wins
+     * after a validation error; Simple mode pins the fields it hides.
+     *
+     * @param  array<string, array<string, mixed>>  $formTranslations
+     * @return array<string, mixed>
+     */
+    private function formBasicInitial(object $settings, bool $isSimpleMode, array $formTranslations): array
+    {
+        $nameOrder = old('name_order_western', $settings->name_order_western ?? '0');
+        $nameOrder = $nameOrder === 'auto' ? 'auto' : (filter_var($nameOrder, FILTER_VALIDATE_BOOLEAN) ? '1' : '0');
+
+        return [
+            'isSimpleMode' => $isSimpleMode,
+            'formHeading' => (string) old('form_heading', $settings->form_heading ?? ''),
+            'formDescription' => (string) old('form_description', $settings->form_description ?? ''),
+            'selectedLocale' => $isSimpleMode ? 'auto' : (string) old('lang', $settings->lang ?? 'auto'),
+            'useSinglePage' => $isSimpleMode ? '1' : (old('use_single_page', $settings->use_single_page ?? true) ? '1' : '0'),
+            'inquiryUrlSlug' => (string) old('inquiry_url_slug', $settings->inquiry_url_slug ?? 'inquiry'),
+            'nameOrderWestern' => $isSimpleMode ? '0' : $nameOrder,
+            'showSubject' => old('show_subject', $settings->show_subject ?? false) ? '1' : '0',
+            'subjectRequired' => old('subject_required', $settings->subject_required ?? false) ? '1' : '0',
+            'showAddress' => old('show_address', $settings->show_address ?? false) ? '1' : '0',
+            'postalCodeRequired' => old('postal_code_required', $settings->postal_code_required ?? false) ? '1' : '0',
+            'addressRequired' => old('address_required', $settings->address_required ?? false) ? '1' : '0',
+            'showPhone' => old('show_phone', $settings->show_phone ?? true) ? '1' : '0',
+            'phoneRequired' => old('phone_required', $settings->phone_required ?? false) ? '1' : '0',
+            'showGender' => old('show_gender', $settings->show_gender ?? false) ? '1' : '0',
+            'genderRequired' => old('gender_required', $settings->gender_required ?? false) ? '1' : '0',
+            'showGenderOther' => old('show_gender_other', $settings->show_gender_other ?? false) ? '1' : '0',
+            'showGenderPreferNotToSay' => old('show_gender_prefer_not_to_say', $settings->show_gender_prefer_not_to_say ?? false) ? '1' : '0',
+            'emailConfirmPasteDisabled' => $isSimpleMode ? '1' : (old('email_confirm_paste_disabled', $settings->email_confirm_paste_disabled ?? true) ? '1' : '0'),
+            'showKana' => old('show_kana', $settings->show_kana ?? false) ? '1' : '0',
+            'requireKana' => old('require_kana', $settings->require_kana ?? false) ? '1' : '0',
+            'privacyConsentEnabled' => old('privacy_consent_enabled', $settings->privacy_consent_enabled ?? false) ? '1' : '0',
+            'privacyPolicyUrl' => (string) old('privacy_policy_url', $settings->privacy_policy_url ?? ''),
+            'privacyConsentText' => (string) old('privacy_consent_text', $settings->privacy_consent_text ?? ''),
+            'throttleEnabled' => $isSimpleMode ? '1' : (old('throttle_enabled', $settings->throttle_enabled ?? true) ? '1' : '0'),
+            'throttleMaxAttempts' => $isSimpleMode ? '3' : (string) old('throttle_max_attempts', $settings->throttle_max_attempts ?? 3),
+            'throttleDecayMinutes' => $isSimpleMode ? '5' : (string) old('throttle_decay_minutes', $settings->throttle_decay_minutes ?? 5),
+            'showConfirmationPage' => $isSimpleMode ? '1' : (old('show_confirmation_page', $settings->show_confirmation_page ?? true) ? '1' : '0'),
+            'labels' => $formTranslations,
+            'defaultLocale' => \Plugins\DixlaseInquiry\App\Support\InquiryLocaleSupport::resolvedDefaultLocale(),
+        ];
     }
 
     /**
