@@ -36,8 +36,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <div class="text-center mb-6" x-show="formHeading || formDescription">
         <h3 x-show="formHeading" class="inquiry-preview-heading text-gray-900 dark:text-white"
             x-text="formHeading"></h3>
-        <p x-show="formDescription" class="inquiry-preview-description text-gray-600 dark:text-gray-400"
-            x-html="formDescription.replace(/\n/g, '<br>')"></p>
+        {{-- x-text with pre-line keeps the line breaks; the strict (CSP) Alpine
+             build refuses x-html and regex literals (#127). --}}
+        <p x-show="formDescription" class="inquiry-preview-description whitespace-pre-line text-gray-600 dark:text-gray-400"
+            x-text="formDescription"></p>
     </div>
 
     {{-- 名前フィールド（常に表示・必須） --}}

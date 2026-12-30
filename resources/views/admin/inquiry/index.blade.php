@@ -30,14 +30,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @extends('layouts.admin')
 
 @section('content')
-<div class="max-w-7xl mx-auto" x-data="{
-    selectedIds: [],
-    bulkStatus: '',
-    allIds: {{ Js::from($inquiries->pluck('id')) }},
-    get allSelected() { return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length; },
-    toggleAll() { this.allSelected ? this.selectedIds = [] : this.selectedIds = [...this.allIds]; },
-}" x-init="$store.inquiryDelete = { id: null }; $store.inquiryBulk = { ids: [], status: '' }"
-   x-effect="$store.inquiryBulk.ids = selectedIds; $store.inquiryBulk.status = bulkStatus">
+<div class="max-w-7xl mx-auto" x-data="inquiryIndex" data-all-ids="{{ json_encode($inquiries->pluck('id')) }}"
+   x-effect="syncBulkStore()">
 
     {{-- 未読バッジとゴミ箱リンクを 1 行にまとめる --}}
     @if($unreadCount > 0 || $canViewTrash)
@@ -157,7 +151,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 class="!py-1.5 !text-sm !w-auto"
             />
             <button type="button"
-                @click="openModal('bulkStatusModal')"
+                @click="$openModal('bulkStatusModal')"
                 :disabled="selectedIds.length === 0 || !bulkStatus"
                 class="inline-flex items-center whitespace-nowrap px-4 py-1.5 text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 <i class="fas fa-check mr-1.5"></i>{{ __('dixlase-inquiry::admin/inquiry/index.bulk_apply') }}
@@ -224,7 +218,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                     </a>
                                     @if($canDeleteInquiries)
                                     <button type="button"
-                                        @click="$store.inquiryDelete.id = {{ $inquiry->id }}; openModal('deleteInquiryModal')"
+                                        @click="confirmDelete({{ $inquiry->id }})"
                                         class="p-2 text-gray-500 hover:text-red-600 dark:text-gray-400 dark:hover:text-red-400 transition-colors"
                                         title="{{ __('dixlase-inquiry::admin/inquiry/index.delete') }}">
                                         <i class="fas fa-trash-alt"></i>
@@ -337,3 +331,47 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </x-ui-modal>
 @endpush
 @endsection
+
+@push('scripts')
+    {{-- The list's state used to be an x-data literal with a getter and a
+         method, and x-init / x-effect held several statements each; the strict
+         (CSP) Alpine build parses none of them. The stores and the component
+         are registered here on alpine:init, before Alpine walks the page. The
+         modals sit outside the list, so they read the stores (#127). --}}
+    <script @cspNonce>
+        document.addEventListener('alpine:init', function () {
+            window.Alpine.store('inquiryDelete', { id: null });
+            window.Alpine.store('inquiryBulk', { ids: [], status: '' });
+
+            window.Alpine.data('inquiryIndex', function () {
+                return {
+                    selectedIds: [],
+                    bulkStatus: '',
+                    allIds: [],
+
+                    init: function () {
+                        this.allIds = JSON.parse(this.$el.dataset.allIds || '[]');
+                    },
+
+                    get allSelected() {
+                        return this.allIds.length > 0 && this.selectedIds.length === this.allIds.length;
+                    },
+
+                    toggleAll: function () {
+                        this.selectedIds = this.allSelected ? [] : this.allIds.slice();
+                    },
+
+                    syncBulkStore: function () {
+                        this.$store.inquiryBulk.ids = this.selectedIds;
+                        this.$store.inquiryBulk.status = this.bulkStatus;
+                    },
+
+                    confirmDelete: function (id) {
+                        this.$store.inquiryDelete.id = id;
+                        this.$openModal('deleteInquiryModal');
+                    },
+                };
+            });
+        });
+    </script>
+@endpush
