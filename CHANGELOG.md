@@ -5,6 +5,15 @@ All notable changes to the Dixlase Inquiry plugin are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this plugin follows Semantic Versioning.
 
+## [0.6.8] — 2027-01-01
+
+Version 0.6.8 is named by the maintainer; it collects every change since 0.6.7 (#135).
+
+### Fixed
+
+- The trash screen shows its heading instead of the raw translation key: the key the admin layout looks up
+  from the route name is now defined in English and Japanese (#135)
+
 ## [0.6.7] — 2026-12-31
 
 Version 0.6.7 is named by the maintainer; it collects every change since 0.6.6 (#128, #129).
