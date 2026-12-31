@@ -28,6 +28,10 @@
 
 return [
     'heading' => 'Trashed Inquiries',
+    // The admin layout looks the page heading up by route name (admin.inquiry.trash.index)
+    'index' => [
+        'heading' => 'Trashed Inquiries',
+    ],
     'description' => 'Deleted inquiries stay here so you can restore them if the delete was a mistake.',
 
     'retention_notice' => 'Trashed inquiries are permanently deleted 30 days after removal. Restore anything you want to keep before then.',

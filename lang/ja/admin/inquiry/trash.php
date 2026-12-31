@@ -28,6 +28,10 @@
 
 return [
     'heading' => 'ゴミ箱',
+    // The admin layout looks the page heading up by route name (admin.inquiry.trash.index)
+    'index' => [
+        'heading' => 'ゴミ箱',
+    ],
     'description' => '削除した問い合わせはこちらに保管されます。誤って削除した場合はここから復元できます。',
 
     'retention_notice' => 'ゴミ箱内の問い合わせは削除から 30 日後に完全に削除されます。残しておきたいものは期限までに復元してください。',
