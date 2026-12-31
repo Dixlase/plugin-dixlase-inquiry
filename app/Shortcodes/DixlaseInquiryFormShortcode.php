@@ -32,16 +32,25 @@
 namespace Plugins\DixlaseInquiry\App\Shortcodes;
 
 use App\Contracts\PluginIntegration\PrivacyPolicyProviderInterface;
+use App\Helpers\CaptchaHelper;
 use Plugins\DixlaseInquiry\App\Models\DixlaseInquirySetting;
 use Plugins\DixlaseInquiry\App\Support\InquiryLocaleSupport;
 
 class DixlaseInquiryFormShortcode
 {
     /**
+     * The `captcha.forms` key the embedded form is verified against. It must
+     * match DixlaseInquiryEmbedSendRequest::captchaFormKey(): the form posts to
+     * inquiry.embed.send, which requires a token whenever CAPTCHA is on for
+     * this key, so a form rendered without the widget could never be sent.
+     */
+    private const CAPTCHA_FORM_KEY = 'dixlase-inquiry.inquiry_contact';
+
+    /**
      * ショートコードをレンダリング
      *
-     * @param array<string, mixed> $attributes ショートコードの属性
-     * @param string|null $content ショートコードの内容
+     * @param  array<string, mixed>  $attributes  ショートコードの属性
+     * @param  string|null  $content  ショートコードの内容
      */
     public function render(array $attributes = [], ?string $content = null): string
     {
@@ -72,6 +81,11 @@ class DixlaseInquiryFormShortcode
             }
         }
 
+        // The widget is drawn with the same action its token is checked
+        // against when the form is sent.
+        $captchaEnabled = CaptchaHelper::shouldShowCaptcha(self::CAPTCHA_FORM_KEY);
+        $captchaWidget = $captchaEnabled ? CaptchaHelper::renderWidget(self::CAPTCHA_FORM_KEY) : null;
+
         // 埋め込みフォームをレンダリング
         try {
             return view('dixlase-inquiry::front.inquiries.embed-form', [
@@ -80,10 +94,13 @@ class DixlaseInquiryFormShortcode
                 'privacyUrl' => $privacyUrl,
                 'genderOptions' => $genderOptions,
                 'prefectures' => $prefectures,
+                'captchaEnabled' => $captchaEnabled,
+                'captchaWidget' => $captchaWidget,
             ])->render();
         } catch (\Exception $e) {
-            \Log::error('InquiryFormShortcode render error: ' . $e->getMessage());
-            return '<!-- Inquiry form error: ' . e($e->getMessage()) . ' -->';
+            \Log::error('InquiryFormShortcode render error: '.$e->getMessage());
+
+            return '<!-- Inquiry form error: '.e($e->getMessage()).' -->';
         }
     }
 
@@ -99,6 +116,6 @@ class DixlaseInquiryFormShortcode
             }
         }
 
-        return !empty($settings->privacy_policy_url) ? $settings->privacy_policy_url : null;
+        return ! empty($settings->privacy_policy_url) ? $settings->privacy_policy_url : null;
     }
 }
