@@ -31,20 +31,20 @@
 
 namespace Plugins\DixlaseInquiry\Tests\Unit;
 
+use App\Contracts\I18n\EnabledLocales;
 use App\Contracts\Site\SiteContextInterface;
 use App\Models\Site;
 use Mockery;
 use Plugins\DixlaseInquiry\App\Support\InquiryLocaleSupport;
-use Plugins\DixlaseMultilingual\App\Services\EnabledLocaleResolver;
 use Tests\TestCase;
 
 /**
  * Verifies the multilingual integration contract for the inquiry form's
  * `lang='auto'` resolution.
  *
- * The "multilingual active" branch is exercised by binding a mock
- * resolver; the "no multilingual" branch by binding none, so
- * `multilingualEnabled()` reports false.
+ * The "multilingual active" branch is exercised by binding core's
+ * EnabledLocales contract to a mock; the "no multilingual" branch by
+ * binding none, so `multilingualEnabled()` reports false.
  */
 class InquiryLocaleSupportTest extends TestCase
 {
@@ -54,11 +54,11 @@ class InquiryLocaleSupportTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_explicit_locale_short_circuits_resolver(): void
+    public function test_explicit_locale_short_circuits_the_provider(): void
     {
-        // Even if the resolver would return something else, an explicit
+        // Even if the provider would return something else, an explicit
         // setting wins.
-        $this->bindResolverMock(['en'], 'fixed', 'en');
+        $this->bindProvider(['en'], true, 'en');
 
         app()->setLocale('en');
         $this->assertSame('ja', InquiryLocaleSupport::resolveFormLocale('ja'));
@@ -72,7 +72,7 @@ class InquiryLocaleSupportTest extends TestCase
         // With multilingual active, auto defers to app()->getLocale() —
         // the value the SetFrontLocale middleware has resolved through
         // URL → cookie → Accept-Language → multilingual default.
-        $this->bindResolverMock(['ja', 'en'], 'auto', 'en');
+        $this->bindProvider(['ja', 'en'], false, 'en');
 
         app()->setLocale('ja');
         $this->assertSame('ja', InquiryLocaleSupport::resolveFormLocale('auto'));
@@ -83,7 +83,7 @@ class InquiryLocaleSupportTest extends TestCase
 
     public function test_auto_without_multilingual_uses_site_default(): void
     {
-        // With no resolver bound, multilingual is disabled. 'auto' must
+        // With no provider bound, multilingual is disabled. 'auto' must
         // resolve to the site's default locale — never app()->getLocale()
         // — so a single-language site never renders the form in the
         // visitor's browser language.
@@ -97,31 +97,31 @@ class InquiryLocaleSupportTest extends TestCase
         $this->assertSame('ja', InquiryLocaleSupport::resolveFormLocale('auto'));
     }
 
-    public function test_enabled_locales_reflect_resolver(): void
+    public function test_enabled_locales_reflect_the_provider(): void
     {
-        $this->bindResolverMock(['en']);
+        $this->bindProvider(['en']);
         $this->assertSame(['en'], InquiryLocaleSupport::enabledLocales());
 
-        $this->bindResolverMock(['ja', 'en']);
+        $this->bindProvider(['ja', 'en']);
         $this->assertSame(['ja', 'en'], InquiryLocaleSupport::enabledLocales());
     }
 
-    public function test_resolved_default_locale_in_fixed_mode_returns_multilingual_fallback(): void
+    public function test_resolved_default_locale_is_the_pinned_one(): void
     {
-        $this->bindResolverMock(['ja', 'en'], 'fixed', 'ja');
+        $this->bindProvider(['ja', 'en'], true, 'ja');
         $this->assertSame('ja', InquiryLocaleSupport::resolvedDefaultLocale());
 
-        $this->bindResolverMock(['ja', 'en'], 'fixed', 'en');
+        $this->bindProvider(['ja', 'en'], true, 'en');
         $this->assertSame('en', InquiryLocaleSupport::resolvedDefaultLocale());
     }
 
-    public function test_resolved_default_locale_in_auto_mode_falls_back_to_site_default(): void
+    public function test_resolved_default_locale_falls_back_to_site_default_when_not_pinned(): void
     {
-        // In 'auto' mode, the bound locale resolver does not pin a fixed
-        // default — the inquiry plugin then asks core for the site's
-        // basic-settings primary locale (or app locale if site context
-        // isn't bootstrapped, which is the case in this unit test).
-        $this->bindResolverMock(['ja', 'en'], 'auto', 'en');
+        // When the provider does not pin a default, the inquiry plugin asks
+        // core for the site's basic-settings primary locale (or app locale
+        // if site context isn't bootstrapped, which is the case in this
+        // unit test).
+        $this->bindProvider(['ja', 'en'], false, 'en');
 
         app()->setLocale('en');
         $this->assertContains(
@@ -132,7 +132,7 @@ class InquiryLocaleSupportTest extends TestCase
 
     public function test_lang_select_options_always_lead_with_auto(): void
     {
-        $this->bindResolverMock(['ja', 'en']);
+        $this->bindProvider(['ja', 'en']);
 
         $options = InquiryLocaleSupport::langSelectOptions();
         $this->assertArrayHasKey('auto', $options);
@@ -141,28 +141,27 @@ class InquiryLocaleSupportTest extends TestCase
         $this->assertArrayHasKey('en', $options);
     }
 
-    public function test_multilingual_enabled_reports_true_when_resolver_bound(): void
+    public function test_multilingual_enabled_reports_true_when_a_provider_is_bound(): void
     {
-        $this->bindResolverMock(['ja', 'en']);
+        $this->bindProvider(['ja', 'en']);
         $this->assertTrue(InquiryLocaleSupport::multilingualEnabled());
     }
 
     /**
-     * Mock the sibling plugin's EnabledLocaleResolver and bind it as
-     * the singleton instance.
+     * Bind core's EnabledLocales contract, as a translation provider does.
      *
      * @param  list<string>  $enabled
      */
-    private function bindResolverMock(
+    private function bindProvider(
         array $enabled,
-        string $defaultMode = 'auto',
-        string $fallback = 'en',
+        bool $pinned = false,
+        string $default = 'en',
     ): void {
-        $mock = Mockery::mock(EnabledLocaleResolver::class);
-        $mock->shouldReceive('getEnabledLocales')->andReturn($enabled);
-        $mock->shouldReceive('getDefaultLocaleMode')->andReturn($defaultMode);
-        $mock->shouldReceive('getFallbackLocale')->andReturn($fallback);
+        $mock = Mockery::mock(EnabledLocales::class);
+        $mock->shouldReceive('locales')->andReturn($enabled);
+        $mock->shouldReceive('defaultLocaleIsPinned')->andReturn($pinned);
+        $mock->shouldReceive('defaultLocale')->andReturn($default);
 
-        app()->instance(EnabledLocaleResolver::class, $mock);
+        app()->instance(EnabledLocales::class, $mock);
     }
 }
