@@ -31,50 +31,36 @@
 
 namespace Plugins\DixlaseInquiry\App\Support;
 
+use App\Contracts\I18n\EnabledLocales;
 use App\Helpers\LocaleHelper;
 use Throwable;
 
 /**
- * Bridges the inquiry plugin to an optional multilingual sibling plugin.
+ * Decides the form's locales, following the site's translation provider.
  *
- * When a sibling plugin binds a locale resolver, the form's selectable
- * locales and the "auto" resolution follow that resolver's settings. When
- * it is absent, the form falls back to the inquiry plugin's static config
- * and the site's primary locale from core.
- *
- * The sibling-plugin reference uses a string literal rather than a `::class`
- * reference because the sibling is optional and may not be on the autoloader
- * at all (e.g. CI environments that exclude it). Touching a `::class`
- * constant would trigger autoload and a fatal error on those environments.
+ * When an extension binds core's EnabledLocales contract, the form's
+ * selectable locales and the "auto" resolution follow its settings, read
+ * through LocaleHelper. When none does, the form falls back to the inquiry
+ * plugin's static config and the site's primary locale from core.
  */
 class InquiryLocaleSupport
 {
-    /** FQCN of the sibling plugin's locale resolver service. */
-    private const RESOLVER_CLASS = 'Plugins\\DixlaseMultilingual\\App\\Services\\EnabledLocaleResolver';
-
-    /** Mirror of the sibling plugin's DEFAULT_MODE_FIXED sentinel value. */
-    private const DEFAULT_MODE_FIXED = 'fixed';
-
     /**
-     * Whether the sibling plugin's locale resolver is bound in the container.
+     * Whether a translation provider is active on this site.
      *
-     * Uses the container binding as the single source of truth. A bound entry
-     * implies the sibling plugin's service provider ran (which only
-     * happens when its class file is autoloadable), so a separate
-     * `class_exists` check would be redundant — and would also defeat
-     * Mockery-based test mocks where the binding is provided but the class
-     * itself is absent.
+     * LocaleHelper answers for a single-language site when nothing is bound.
+     * The form has its own fallback for that case, so it asks the container.
      */
     public static function multilingualEnabled(): bool
     {
-        return app()->bound(self::RESOLVER_CLASS);
+        return app()->bound(EnabledLocales::class);
     }
 
     /**
      * Locales selectable as form language.
      *
      * Priority:
-     *   1. Sibling plugin's enabled locales (when active)
+     *   1. The translation provider's enabled locales (when active)
      *   2. config('dixlase-inquiry.locales') fallback
      *   3. LocaleHelper::supportedLocales()
      *
@@ -84,10 +70,7 @@ class InquiryLocaleSupport
     {
         if (self::multilingualEnabled()) {
             try {
-                $locales = app(self::RESOLVER_CLASS)->getEnabledLocales();
-                if (! empty($locales)) {
-                    return array_values($locales);
-                }
+                return LocaleHelper::enabledLocales();
             } catch (Throwable) {
                 // Fall through to fallback paths.
             }
@@ -104,18 +87,16 @@ class InquiryLocaleSupport
     /**
      * Locale used when the form is rendered at the root URL with `lang='auto'`.
      *
-     * - Multilingual active: the plugin's configured default (its "fixed"
-     *   selection wins; "auto" mode delegates to the request locale already
-     *   resolved by core middleware via Accept-Language → site primary).
+     * - Multilingual active: the default locale the operator pinned, if any;
+     *   otherwise the site's basic-settings primary locale.
      * - Multilingual inactive: the site's basic-settings primary locale.
      */
     public static function resolvedDefaultLocale(): string
     {
         if (self::multilingualEnabled()) {
             try {
-                $resolver = app(self::RESOLVER_CLASS);
-                if ($resolver->getDefaultLocaleMode() === self::DEFAULT_MODE_FIXED) {
-                    return $resolver->getFallbackLocale();
+                if (LocaleHelper::defaultLocaleIsPinned()) {
+                    return LocaleHelper::defaultEnabledLocale();
                 }
             } catch (Throwable) {
                 // Fall through.
