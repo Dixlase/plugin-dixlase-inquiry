@@ -42,6 +42,7 @@ use Plugins\DixlaseInquiry\App\Mail\DixlaseInquiryAdminNotification;
 use Plugins\DixlaseInquiry\App\Mail\DixlaseInquiryAutoReply;
 use Plugins\DixlaseInquiry\App\Models\DixlaseInquiryMailFailure;
 use Plugins\DixlaseInquiry\App\Models\DixlaseInquirySetting;
+use Plugins\DixlaseInquiry\App\Support\EmbedRedirectTarget;
 use Plugins\DixlaseInquiry\App\Traits\InquiryFormDataTrait;
 
 class DixlaseInquiryFrontController extends Controller
@@ -232,7 +233,7 @@ class DixlaseInquiryFrontController extends Controller
         $this->applyFormLocale($settings);
 
         $validated = $request->validated();
-        $redirectUrl = $request->input('redirect_url', url('/'));
+        $redirectUrl = EmbedRedirectTarget::resolve($request->input('redirect_url'));
 
         // 問い合わせデータを準備
         $inquiryData = $this->prepareInquiryData($validated, $settings);
